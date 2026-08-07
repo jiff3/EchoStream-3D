@@ -1,0 +1,197 @@
+seed: 42
+
+paths:
+  root: .
+  raw_data: data/raw
+  processed_data: data/processed
+  manifests: data/manifests
+  artifacts: artifacts/research
+
+data:
+  manifest_name: research_cases.csv
+  synthetic_cases: 20
+  synthetic_min_depth: 32
+  synthetic_max_depth: 48
+  window_size: 5
+  image_height: 128
+  image_width: 128
+  foreground_sampling_probability: 0.70
+  num_workers: 0
+  cache_in_memory: false
+  case_cache_size: 2
+  window_padding: reflect
+  split_strategy: patient
+  train_fraction: 0.70
+  validation_fraction: 0.15
+  test_fraction: 0.15
+
+preprocessing:
+  lower_percentile: 0.5
+  upper_percentile: 99.5
+  normalize_mean: 0.5
+  normalize_std: 0.25
+  mask_threshold: 0.5
+  min_foreground_pixels: 16
+  maximum_depth: 48
+  store_float16: true
+  overwrite: false
+  processed_size_warning_gb: 20.0
+
+augmentation:
+  horizontal_flip_probability: 0.5
+  translation_probability: 0.30
+  max_translation_pixels: 5
+  rotation_probability: 0.30
+  max_rotation_degrees: 8.0
+  gain_probability: 0.30
+  gain_min: 0.85
+  gain_max: 1.15
+  gaussian_noise_probability: 0.25
+  gaussian_noise_std: 0.025
+  blur_probability: 0.20
+  blur_sigma: 0.7
+
+model:
+  base_channels: 16
+  dropout: 0.10
+  num_classes: 1
+  max_parameters: 5000000
+  class_names: [background, foreground]
+
+training:
+  batch_size: 2
+  epochs: 40
+  learning_rate: 0.0003
+  weight_decay: 0.00001
+  early_stopping_patience: 7
+  gradient_clip_norm: 1.0
+  foreground_loss_weight: 1.25
+  augment: true
+  cosine_schedule: true
+  mixed_precision: true
+  validation_visualizations: 4
+
+refiner:
+  channels: 12
+  depth: 4
+  dropout: 0.05
+  max_parameters: 250000
+
+refiner_training:
+  batch_size: 2
+  epochs: 20
+  learning_rate: 0.0005
+  weight_decay: 0.00001
+  early_stopping_patience: 5
+  gradient_clip_norm: 1.0
+  max_mask_shift: 4
+  cosine_schedule: true
+  mixed_precision: true
+  validation_visualizations: 4
+  translation_probability: 0.80
+  dilation_probability: 0.30
+  erosion_probability: 0.30
+  boundary_noise_probability: 0.40
+  boundary_flip_fraction: 0.15
+  holes_probability: 0.30
+  removed_components_probability: 0.20
+  false_positive_probability: 0.35
+  smoothing_probability: 0.55
+  smoothing_sigma: 0.9
+  probability_noise_probability: 0.65
+  probability_noise_std: 0.10
+  morphology_radius: 2
+  max_holes: 3
+  max_false_positive_blobs: 3
+  max_blob_radius: 5
+
+propagation:
+  upsample_factor: 10
+  max_translation_pixels: 12.0
+  minimum_image_std: 0.001
+
+stream:
+  window_size: 5
+  max_steps_since_full: 8
+  threshold: 0.5
+  enable_cuda: true
+  enable_mps: true
+  deterministic_algorithms: true
+  frame_interval_ms: 33.333
+
+corruption:
+  enabled: true
+  modes: [gaussian_noise, speckle, dropout, shadow]
+  severities: [0.10, 0.20, 0.30, 0.40, 0.50]
+  probability: 0.30
+  profile: mixed
+  severity_min: 0.10
+  severity_max: 0.50
+  combined_min_corruptions: 2
+  combined_max_corruptions: 5
+  fixed_schedule: []
+
+quality:
+  blur_scale: 0.015
+  noise_scale: 0.12
+  saturation_tolerance: 0.10
+  dropout_tolerance: 0.20
+  temporal_change_scale: 0.25
+  intensity_std_target: 0.12
+  percentile_contrast_target: 0.60
+  gradient_target: 0.08
+  edge_threshold: 0.08
+  edge_density_target: 0.12
+  near_constant_std_threshold: 0.008
+  near_constant_tolerance: 0.35
+  missing_line_range_threshold: 0.002
+  missing_line_mean_threshold: 0.02
+  missing_line_tolerance: 0.08
+  dark_pixel_threshold: 0.02
+  saturated_low_threshold: 0.01
+  saturated_high_threshold: 0.99
+  compute_speckle: true
+  intensity_weight: 0.10
+  contrast_weight: 0.20
+  structure_weight: 0.25
+  noise_weight: 0.15
+  integrity_weight: 0.30
+
+controller:
+  abstain_quality_threshold: 0.25
+  full_change_threshold: 0.18
+  refine_change_threshold: 0.07
+  full_entropy_threshold: 0.42
+  refine_entropy_threshold: 0.25
+  full_disagreement_threshold: 0.30
+  max_registration_error: 0.35
+
+evaluation:
+  split: test
+  threshold: 0.5
+  robustness: true
+  full_robustness_evaluation: true
+  warmup_runs: 3
+  benchmark_runs: 20
+  save_predictions: true
+  surface_dice_tolerance: 2.0
+  bootstrap_samples: 1000
+  bootstrap_confidence: 0.95
+  reliability_bins: 15
+  risk_coverage_points: 50
+  robustness_severity_names: [mild, moderate, severe]
+  robustness_severities: [0.2, 0.5, 0.8]
+  max_cases: null
+  threshold_sweep_max_configs: 128
+  sweep_full_change_thresholds: [0.12, 0.20, 0.30, 0.40]
+  sweep_refine_change_thresholds: [0.04, 0.10, 0.20, 0.30]
+  sweep_full_entropy_thresholds: [0.35, 0.55, 0.75, 0.95]
+  sweep_refine_entropy_thresholds: [0.18, 0.40, 0.65, 0.90]
+  sweep_max_steps_since_full: [4, 8, 12, 16]
+  sweep_abstain_quality_thresholds: [0.15, 0.25, 0.35]
+
+application:
+  page_title: EchoStream-3D Research
+  max_upload_mb: 128
+  default_case_index: 0
+  chart_height: 320
